@@ -129,128 +129,48 @@ For additional details, see:
 ## 5. Repository Structure
 
 ```text
-SmartSignal/
-|
-+-- app.py
-+-- phase23.py
-+-- phase24.py
-+-- phase25.py
-+-- requirements.txt
-+-- .env.example
-+-- .gitignore
-+-- README.md
-|
-+-- src/
-|   +-- api/
-|   +-- charts/
-|   +-- finance/
-|   +-- services/
-|   +-- download_ohlcv.py
-|   +-- ssi_client.py
-|
-+-- scripts/
-|   +-- daily_pipeline.py
-|   +-- indicators_day2.py
-|   +-- patterns_day3.py
-|   +-- pattern_academy_app.py
-|   +-- radar_day5.py
-|   +-- scores_day6.py
-|   +-- trade_lab_day7.py
-|   +-- audit_day8.py
-|
-+-- phase25_preview/
-|   +-- preview_entry.py
-|   +-- scripts/
-|   +-- data/
-|
-+-- docs/
-|   +-- ARCHITECTURE.md
-|   +-- METHODOLOGY.md
-|   +-- SETUP_WINDOWS.md
-|
-+-- tests/
+SmartSignal-Advanced/
+|-- app.py                       # Streamlit entry point
+|-- requirements.txt
+|-- src/
+|   |-- apps/                    # Dashboard pages
+|   |-- data/smartsignal.db       # Bundled demo database (Git LFS)
+|   |-- engine/                   # Indicators and signal scoring
+|   |-- patterns/                 # Pattern detection and education
+|   `-- pipeline/                 # Data synchronization and processing
+|-- docs/
+|-- research/
+|-- tests/
+`-- tools/
 ```
-
-The `phase25_preview` directory contains the application version currently used for the project demonstration.
-
-The database, credentials and local research outputs are maintained separately from the public source repository.
 
 ## 6. Installation and Quick Start
 
-Requirements:
-
-- Windows 10 or later.
-- Python 3.11 or a compatible Python version supported by the dependencies.
-- Git.
-- SSI FastConnect API credentials for authenticated data operations.
-
-Clone the repository:
-
-```bash
-git clone https://github.com/huong050406/SmartSignal.git
-cd SmartSignal
-```
-
-Create a virtual environment:
+1. [Download the full project ZIP](https://github.com/huong050406/SmartSignal-Advanced/archive/refs/heads/main.zip) and extract it.
+2. Install Python 3.12 if needed. Open PowerShell in the extracted folder that contains `app.py`.
+3. Run the following commands. Internet access is needed to install dependencies.
 
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.port 8504
 ```
 
-Configure environment variables:
+Open [the dashboard on localhost](http://localhost:8504). The ZIP includes `src/data/smartsignal.db` (about 446 MB after extraction), with historical data through 2 December 2026. Viewing the dashboard requires no SSI account, API key, or separate data download.
 
-```powershell
-Copy-Item .env.example .env
-```
-
-Add the required SSI credentials to `.env`. Never commit this file.
-
-Start the current application entry point:
-
-```powershell
-python -m streamlit run phase25_preview/preview_entry.py --server.port 8504
-```
-
-Open:
-
-```text
-http://localhost:8504
-```
-
-For the complete installation and data setup procedure, see [SETUP_WINDOWS.md](docs/SETUP_WINDOWS.md).
+If you use `git clone`, install Git LFS before cloning so Git retrieves the bundled database.
 
 ## 7. Daily Processing Pipeline
 
-The pipeline coordinates the existing D1–D8 processing workflow.
-
-Run commands from the `phase25_preview` directory when using the preview database and scripts:
+Run these optional maintenance commands from the repository root after installing dependencies.
 
 ```powershell
-cd phase25_preview
+.\.venv\Scripts\python.exe -m src.pipeline.daily_pipeline --status
+.\.venv\Scripts\python.exe -m src.pipeline.daily_pipeline --apply
+.\.venv\Scripts\python.exe -m src.pipeline.daily_pipeline --rebuild
 ```
 
-Check pipeline status:
-
-```powershell
-python -m scripts.daily_pipeline --status
-```
-
-Apply the daily processing workflow:
-
-```powershell
-python -m scripts.daily_pipeline --apply
-```
-
-Rebuild downstream analysis results when a rebuild is required:
-
-```powershell
-python -m scripts.daily_pipeline --rebuild
-```
-
-The status command is intended for inspection. Apply and rebuild commands may modify local database records. Review the relevant reports and ensure a database backup is available before execution.
+The status command is read-only. Apply uses SSI credentials to fetch updates. Rebuild uses existing SQLite data. Back up the database before applying updates or rebuilding.
 
 ## 8. Historical Research and Trade Lab
 
@@ -277,20 +197,7 @@ See [METHODOLOGY.md](docs/METHODOLOGY.md) for definitions, assumptions and limit
 
 ## 9. Data and Security
 
-SmartSignal uses SSI FastConnect as its market-data source.
-
-The public repository does not require publishing:
-
-- SSI API keys or API secrets.
-- Personal access tokens.
-- Local `.env` files.
-- Private database files.
-- Large database backups.
-- Personal or account-specific information.
-
-Local SQLite databases and research outputs are intentionally separated from the public source code.
-
-A new installation must configure its own credentials and prepare its local database before data-dependent modules can operate.
+The repository includes a SQLite snapshot for the dashboard demo. SSI FastConnect credentials are required for authenticated data updates. Store them in local environment variables or a local `.env` file. Keep API keys, secrets, tokens and local backups out of Git.
 
 ## 10. Testing and Quality Assurance
 
@@ -330,7 +237,7 @@ Users should independently verify market data, methodology and trading risks bef
 **Data provider:** SSI FastConnect  
 **Application:** Python / Streamlit  
 **Database:** SQLite  
-**Repository:** [github.com/huong050406/SmartSignal](https://github.com/huong050406/SmartSignal)
+**Repository:** [github.com/huong050406/SmartSignal-Advanced](https://github.com/huong050406/SmartSignal-Advanced)
 
 ---
 
