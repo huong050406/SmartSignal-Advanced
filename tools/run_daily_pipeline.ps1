@@ -1,9 +1,9 @@
 ﻿# SmartSignal scheduled runner - Windows PowerShell 5.1 compatible.
 # Updates the EXISTING task target in place; no additional app or database.
 $ErrorActionPreference = 'Stop'
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Preview = Join-Path $Root 'phase25_preview'
-$LogFile = Join-Path $Preview 'data\reports\daily_pipeline_scheduled.log'
+$Root = Split-Path -Parent $PSScriptRoot
+$Preview = $Root
+$LogFile = Join-Path $Preview 'src\data\reports\daily_pipeline_scheduled.log'
 $Utf8 = New-Object System.Text.UTF8Encoding($false)
 New-Item -ItemType Directory -Force -Path (Split-Path $LogFile -Parent) | Out-Null
 
@@ -28,7 +28,7 @@ try {
     $env:PYTHONUTF8 = '1'
     $env:PYTHONUNBUFFERED = '1'
 
-    $Py = Join-Path (Split-Path -Parent $Root) '.venv\Scripts\python.exe'
+    $Py = Join-Path $Root '.venv\Scripts\python.exe'
 
     if (-not (Test-Path -LiteralPath $Py)) {
         throw 'Virtual environment not found'
@@ -47,7 +47,7 @@ try {
         Write-Log ('Freshness reference date: ' + $env:SMARTSIGNAL_RUN_DATE)
         Write-Log ('[' + (Get-Date -Format s) + '] Launching Python pipeline')
 
-        $Process = Start-Process -FilePath $Py -ArgumentList @('-m', 'scripts.daily_pipeline', '--apply') `
+        $Process = Start-Process -FilePath $Py -ArgumentList @('-m', 'src.pipeline.daily_pipeline', '--apply') `
             -WorkingDirectory $Preview -PassThru -WindowStyle Hidden `
             -RedirectStandardOutput $OutFile -RedirectStandardError $ErrFile
 
@@ -87,7 +87,7 @@ try {
 import sqlite3
 from datetime import date
 import os
-from scripts.daily_pipeline import DB, ACTIVE_UNIVERSE
+from src.pipeline.daily_pipeline import DB, ACTIVE_UNIVERSE
 
 selected = tuple(ACTIVE_UNIVERSE)
 marks = ','.join('?' for _ in selected)

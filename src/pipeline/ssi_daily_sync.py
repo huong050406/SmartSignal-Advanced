@@ -189,7 +189,7 @@ def _db_info(db):
         columns = {r[1] for r in con.execute('PRAGMA table_info(daily_bars)')}
         if not {'symbol','trading_date','open','high','low','close','volume','value'} <= columns:
             raise SyncError('daily_bars thiếu cột bắt buộc')
-        from pipeline.daily_pipeline import ACTIVE_UNIVERSE
+        from src.pipeline.daily_pipeline import ACTIVE_UNIVERSE
 
         selected = tuple(ACTIVE_UNIVERSE)
 

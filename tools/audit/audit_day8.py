@@ -387,7 +387,7 @@ def audit(full=False, strict_active=True):
 
     # Optional repeat of D5/6/7 audits; they read the data and re-run unit-level checks.
     if full:
-        for mod in ['scripts.audit_day5', 'scripts.audit_day6', 'scripts.audit_day7']:
+        for mod in ['tools.audit.audit_day5', 'tools.audit.audit_day6', 'tools.audit.audit_day7']:
             try:
                 p = subprocess.run([sys.executable, '-m', mod], cwd=ROOT,
                                    capture_output=True, text=True, timeout=240)

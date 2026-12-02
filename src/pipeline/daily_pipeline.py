@@ -1,9 +1,9 @@
 """SmartSignal: SSI D1 -> D2 -> D3 -> D4 -> D5 -> D6 -> D7 -> D8.
 
 Run from project root:
-  python -m scripts.daily_pipeline --status
-  python -m scripts.daily_pipeline --apply
-  python -m scripts.daily_pipeline --rebuild
+  python -m src.pipeline.daily_pipeline --status
+  python -m src.pipeline.daily_pipeline --apply
+  python -m src.pipeline.daily_pipeline --rebuild
 
 Does not change existing analysis algorithms or DB schema. Preflight all modules
 before writes, keep a SQLite backup, fail fast and mark downstream results stale.
@@ -20,13 +20,16 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+ROOT = PROJECT_ROOT / 'src'
 DB = ROOT / 'data' / 'smartsignal.db'
 REPORT = ROOT / 'data' / 'reports'
 STATE = REPORT / 'daily_pipeline_state.json'
 LOCK = ROOT / 'data' / '.daily_pipeline.lock'
 TZ = ZoneInfo('Asia/Ho_Chi_Minh')
 # Each entry is a required existing script/module in the student's project.
+MODULE_MAP = {'ssi_daily_sync': 'src.pipeline.ssi_daily_sync', 'indicators_day2': 'src.engine.indicators_day2', 'patterns_day3': 'src.patterns.patterns_day3', 'academy_day4_fixed': 'src.apps.academy_day4_fixed', 'radar_day5': 'src.apps.radar_day5', 'scores_day6': 'src.engine.scores_day6', 'trade_lab_day7': 'src.apps.trade_lab_day7', 'audit_day8': 'tools.audit.audit_day8'}
+
 STAGES = [
     ('D2 - Indicators', ('day2_indicators', 'indicators_day2'), []),
     ('D3 - Patterns S7/S8', ('patterns_day3',), ['--apply']),
@@ -382,19 +385,22 @@ def save_state(status, **kwargs):
 def pick_stage(stage):
     label, options, args = stage
     for name in options:
-        if (ROOT / 'scripts' / (name + '.py')).is_file():
-            return label, name, args
-    raise RuntimeError(f'Thieu file {label}: ' + ' hoac '.join('scripts/'+s+'.py' for s in options))
+        module = MODULE_MAP.get(name)
+        if module:
+            path = PROJECT_ROOT / (module.replace('.', '/') + '.py')
+            if path.is_file():
+                return label, name, args
+    raise RuntimeError(f'Missing module: {label}: {options}')
 
 
 def preflight():
     selected = [pick_stage(s) for s in STAGES]
-    src = ROOT / 'scripts' / 'ssi_daily_sync.py'
+    src = ROOT / 'pipeline' / 'ssi_daily_sync.py'
     if not src.is_file():
         raise RuntimeError('Thieu scripts/ssi_daily_sync.py')
     # --apply is specific to the verified full-32 D3. Refuse unknown D3 to
     # avoid silently recalculating fewer/mismatched patterns.
-    d3 = ROOT / 'scripts' / 'patterns_day3.py'
+    d3 = ROOT / 'patterns' / 'patterns_day3.py'
     txt = d3.read_text(encoding='utf-8', errors='replace')
     if 'slide_s7_s8_32_rules_2026_11' not in txt or "'--apply'" not in txt:
         raise RuntimeError('D3 chua phai bo 32 mau S7/S8 co --apply; can xac minh truoc khi tu dong ghi de')
@@ -414,9 +420,19 @@ def backup_database():
 
 
 def run_module(name, args=()):
-    cmd = [sys.executable, '-m', 'scripts.' + name, *args]
+    cmd = [sys.executable, '-m', MODULE_MAP[name], *args]
     print('\n$ ' + ' '.join(cmd), flush=True)
-    out = subprocess.run(cmd, cwd=str(ROOT), env=os.environ.copy(), check=False)
+    env = os.environ.copy()
+    paths = [str(PROJECT_ROOT), str(ROOT)]
+    if env.get('PYTHONPATH'):
+        paths.append(env['PYTHONPATH'])
+    env['PYTHONPATH'] = os.pathsep.join(paths)
+    out = subprocess.run(
+        cmd,
+        cwd=str(PROJECT_ROOT),
+        env=env,
+        check=False
+    )
     if out.returncode:
         raise RuntimeError(f'{name} loi (exit={out.returncode}). Dung pipeline, khong dung ket qua cu.')
 
