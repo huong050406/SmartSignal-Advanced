@@ -68,7 +68,7 @@ def render_s8_expansion(db):
     else:
         st.info("Không tìm thấy mẫu hình phù hợp.")
 
-    st.markdown("### Theo d?i 24 m?u S8 nghiên cứu")
+    st.markdown("### Theo dõi 24 mẫu S8 nghiên cứu")
     st.caption(
         "Dữ liệu được đọc từ SQLite. Crossing chỉ là quan sát "
         "giá vượt đường biên, chưa phải breakout được xác nhận."
@@ -101,7 +101,7 @@ def render_s8_expansion(db):
     )
 
     if st.button(
-        "Ph?n t?ch th? m?u h?nh m? r?ng",
+        "Phân tích thử mẫu hình mở rộng",
         key="s8_expand_run"
     ):
         st.session_state["s8_expand_active_symbol"] = picked
@@ -109,14 +109,14 @@ def render_s8_expansion(db):
     if st.session_state.get(
         "s8_expand_active_symbol"
     ) != picked:
-        st.caption("Ch?n m? r?i nh?n Ph?n t?ch th?.")
+        st.caption("Chọn mã rồi nhấn Phân tích thử.")
         return
 
     try:
         res = preview_symbol(db, picked, limit=10000)
         evs = res["candidates"]
     except Exception as exc:
-        st.error(f"Kh?ng th? ch?y S8 Preview: {exc}")
+        st.error(f"Không thể chạy S8 Preview: {exc}")
         return
 
     total = len(evs)
@@ -136,20 +136,20 @@ def render_s8_expansion(db):
     )
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("?ng vi?n", total)
+    m1.metric("Ứng viên", total)
     m2.metric("Price-led crossing", crossed)
-    m3.metric("?ang theo d?i", monitoring)
-    m4.metric("Tr?ng b?ng ch?ng", shared)
+    m3.metric("Đang theo dõi", monitoring)
+    m4.metric("Trùng bằng chứng", shared)
 
     if not evs:
         st.info(
-            "Ch?a ph?t hi?n ?ng vi?n theo ng??ng nghi?n c?u."
+            "Chưa phát hiện ứng viên theo ngưỡng nghiên cứu."
         )
         return
 
     names = {r["code"]: r["name"] for r in CATALOG}
 
-    st.markdown("#### L?c v? xem ?ng vi?n")
+    st.markdown("#### Lọc và xem ứng viên")
 
     codes = sorted({e["code"] for e in evs})
     statuses = sorted({
@@ -160,26 +160,26 @@ def render_s8_expansion(db):
     f1, f2, f3 = st.columns(3)
 
     selected_codes = f1.multiselect(
-        "M?u h?nh",
+        "Mẫu hình",
         codes,
         key="s8_research_filter_code"
     )
 
     selected_status = f2.multiselect(
-        "Tr?ng th?i crossing",
+        "Trạng thái crossing",
         statuses,
         key="s8_research_filter_status"
     )
 
     selected_direction = f3.selectbox(
-        "H??ng v??t bi?n",
-        ["Tất cả", "UP", "DOWN", "Ch?a c?"],
+        "Hướng vượt biên",
+        ["Tất cả", "UP", "DOWN", "Chưa có"],
         key="s8_research_filter_direction"
     )
 
     # S8 GEOMETRY QUALITY UI V1
     quality_filter = st.selectbox(
-        "Ch?t l??ng h?nh h?c S8",
+        "Chất lượng hình học S8",
         ["Tất cả", "BASIC_CHECK_PASS",
          "REVIEW_REQUIRED",
          "SPECIALIZED_REVIEW_PENDING"],
@@ -187,7 +187,7 @@ def render_s8_expansion(db):
     )
     # S8 ISLAND QUALITY UI V3.3
     island_filter = st.selectbox(
-        "Ch?t l??ng Island",
+        "Chất lượng Island",
         [
             "Tất cả",
             "GAP_VOLUME_SUPPORT",
@@ -197,8 +197,8 @@ def render_s8_expansion(db):
         key="s8_island_quality_filter"
     )
     st.caption(
-        "B? l?c ch? ?p d?ng cho Island khi ch?n "
-        "m?t nh?n kh?c Tất cả."
+        "Bộ lọc chỉ áp dụng cho Island khi chọn "
+        "một nhãn khác Tất cả."
     )
 
     filtered = []
@@ -228,7 +228,7 @@ def render_s8_expansion(db):
 
         direction = e.get("research_cross_direction")
 
-        if selected_direction == "Ch?a c?":
+        if selected_direction == "Chưa có":
             if direction is not None:
                 continue
         elif selected_direction != "Tất cả":
@@ -261,8 +261,8 @@ def render_s8_expansion(db):
             "research_cross_status", "NOT_APPLICABLE"
         )
         table_rows.append({
-            "M?u h?nh": names.get(e["code"], e["code"]),
-            "M? m?u": e["code"],
+            "Mẫu hình": names.get(e["code"], e["code"]),
+            "Mã mẫu": e["code"],
             "Island Quality": e.get("island_quality_label"),
             "Entry gap (%)": e.get("island_entry_gap_pct"),
             "Exit gap (%)": e.get("island_exit_gap_pct"),
@@ -270,29 +270,29 @@ def render_s8_expansion(db):
             "Island data flags": ", ".join(
                 e.get("island_data_flags", [])
             ),
-            "Ch?t l??ng h?nh h?c": e.get("geometry_quality_status"),
-            "C? c?n r? so?t": ", ".join(e.get("geometry_quality_flags", [])),
-            "Nh?n di?n": e["available_date"],
-            "Tr?ng th?i crossing": status,
-            "Ng?y crossing": crossing_date(e),
-            "H??ng": e.get("research_cross_direction"),
-            "Tr? (phi?n)": e.get("research_cross_delay"),
-            "S? m?u trong nh?m": e.get(
+            "Chất lượng hình học": e.get("geometry_quality_status"),
+            "Cờ cần rà soát": ", ".join(e.get("geometry_quality_flags", [])),
+            "Nhận diện": e["available_date"],
+            "Trạng thái crossing": status,
+            "Ngày crossing": crossing_date(e),
+            "Hướng": e.get("research_cross_direction"),
+            "Trễ (phiên)": e.get("research_cross_delay"),
+            "Số mẫu trong nhóm": e.get(
                 "evidence_group_size", 1
             ),
-            "C?nh b?o drift": bool(
+            "Cảnh báo drift": bool(
                 e.get("boundary_drift_seen")
             ),
-            "T??ng quan": bool(
+            "Tương quan": bool(
                 e.get("correlated_evidence_review")
             ),
         })
 
     st.caption(
-        f"Hi?n th? {len(filtered)}/{total} ?ng vi?n c?a {picked}. "
-        "Tr?ng th?i crossing ph?n ?nh d? li?u m?i nh?t "
-        "?? c? trong SQLite, kh?ng ph?i th?ng tin ?? bi?t "
-        "t?i ng?y nh?n di?n."
+        f"Hiển thị {len(filtered)}/{total} ứng viên của {picked}. "
+        "Trạng thái crossing phản ánh dữ liệu mới nhất "
+        "đã có trong SQLite, không phải thông tin đã biết "
+        "tại ngày nhận diện."
     )
 
     if table_rows:
@@ -302,13 +302,13 @@ def render_s8_expansion(db):
             use_container_width=True
         )
     else:
-        st.info("Kh?ng c? ?ng vi?n ph? h?p b? l?c.")
+        st.info("Không có ứng viên phù hợp bộ lọc.")
         return
 
-    st.markdown("#### Bi?u ?? v? c?u tr?c m?u h?nh")
+    st.markdown("#### Biểu đồ và cấu trúc mẫu hình")
 
     chosen = st.selectbox(
-        "Ch?n ?ng vi?n ?? xem chi ti?t",
+        "Chọn ứng viên để xem chi tiết",
         list(range(len(filtered))),
         format_func=lambda i: (
             f"{names.get(filtered[i]['code'], filtered[i]['code'])}"
@@ -323,59 +323,59 @@ def render_s8_expansion(db):
     available_idx = int(event["available_idx"])
 
     if not 0 <= available_idx < len(dates):
-        st.error("Ch? s? ng?y nh?n di?n kh?ng h?p l?.")
+        st.error("Chỉ số ngày nhận diện không hợp lệ.")
         return
 
-    modes = ["T?i ng?y nh?n di?n"]
+    modes = ["Tại ngày nhận diện"]
 
     if (
         isinstance(cross_idx, int)
         and available_idx <= cross_idx < len(dates)
     ):
-        modes.append("??n ng?y crossing")
+        modes.append("Đến ngày crossing")
 
     mode = st.radio(
-        "M?c d? li?u hi?n th? tr?n bi?u ??",
+        "Mốc dữ liệu hiển thị trên biểu đồ",
         modes,
         horizontal=True,
         key="s8_expand_chart_cutoff"
     )
 
     cutoff = (
-        cross_idx if mode == "??n ng?y crossing"
+        cross_idx if mode == "Đến ngày crossing"
         and len(modes) > 1
         else available_idx
     )
 
     st.warning(
-        "CANDIDATE_RESEARCH: m?u h?nh h?nh h?c nghi?n c?u. "
-        "Ch?a x?c nh?n hi?u qu? giao d?ch v? kh?ng tham gia D6."
+        "CANDIDATE_RESEARCH: mẫu hình hình học nghiên cứu. "
+        "Chưa xác nhận hiệu quả giao dịch và không tham gia D6."
     )
 
     st.write(event.get("note", ""))
 
     st.write(
-        "**Nhóm b?ng ch?ng:**",
+        "**Nhóm bằng chứng:**",
         ", ".join(event.get(
             "evidence_group_patterns", [event["code"]]
         ))
     )
 
     st.write(
-        "**H??ng h?nh h?c:**",
-        event.get("structure_direction") or "Ch?a x?c ??nh",
-        " | **H??ng crossing nghi?n c?u:**",
-        event.get("research_cross_direction") or "Ch?a c?"
+        "**Hướng hình học:**",
+        event.get("structure_direction") or "Chưa xác định",
+        " | **Hướng crossing nghiên cứu:**",
+        event.get("research_cross_direction") or "Chưa có"
     )
 
     if event.get("code") in (
         "ISLAND_TOP", "ISLAND_BOTTOM"
     ):
-        st.markdown("#### Ch?t l??ng Island V3.3")
+        st.markdown("#### Chất lượng Island V3.3")
 
         st.write(
-            "**Ph?n lo?i:**",
-            event.get("island_quality_label", "CH?A ??NH GI?")
+            "**Phân loại:**",
+            event.get("island_quality_label", "CHƯA ĐÁNH GIÁ")
         )
 
         ic1, ic2, ic3 = st.columns(3)
@@ -385,7 +385,7 @@ def render_s8_expansion(db):
         volume = event.get("island_volume_ratio")
 
         ic1.metric(
-            "Gap v?o",
+            "Gap vào",
             f"{entry_gap:.2f}%" if entry_gap is not None
             else "N/A"
         )
@@ -395,7 +395,7 @@ def render_s8_expansion(db):
             else "N/A"
         )
         ic3.metric(
-            "KL / trung v? 20 phi?n",
+            "KL / trung vị 20 phiên",
             f"{volume:.2f}x" if volume is not None
             else "N/A"
         )
@@ -404,28 +404,28 @@ def render_s8_expansion(db):
 
         if data_flags:
             st.warning(
-                "C?n r? so?t: " + ", ".join(data_flags)
+                "Cần rà soát: " + ", ".join(data_flags)
             )
 
         st.caption(
-            "Ch? l? ??nh gi? h?nh h?c, gap v? kh?i l??ng. "
-            "Ch?a ??i chi?u s? ki?n doanh nghi?p; "
-            "kh?ng ph?i t?n hi?u mua/b?n."
+            "Chỉ là đánh giá hình học, gap và khối lượng. "
+            "Chưa đối chiếu sự kiện doanh nghiệp; "
+            "không phải tín hiệu mua/bán."
         )
 
     if event.get("boundary_drift_seen"):
         st.caption(
-            "?? quan s?t m?t l?n v??t bi?n ch?a ??p ?ng ?i?u ki?n "
-            "price-led. C?n ph?n bi?t chuy?n ??ng gi? v? "
-            "???ng bi?n d?ch chuy?n."
+            "Đã quan sát một lần vượt biên chưa đáp ứng điều kiện "
+            "price-led. Cần phân biệt chuyển động giá và "
+            "đường biên dịch chuyển."
         )
 
     if isinstance(cross_idx, int) and 0 <= cross_idx < len(dates):
         st.info(
-            f"Crossing nghi?n c?u: {dates[cross_idx]} | "
-            f"H??ng: {event.get('research_cross_direction')} | "
-            f"?? tr?: {event.get('research_cross_delay')} phi?n. "
-            "Kh?ng ph?i t?n hi?u giao d?ch."
+            f"Crossing nghiên cứu: {dates[cross_idx]} | "
+            f"Hướng: {event.get('research_cross_direction')} | "
+            f"Độ trễ: {event.get('research_cross_delay')} phiên. "
+            "Không phải tín hiệu giao dịch."
         )
 
     try:
@@ -440,11 +440,11 @@ def render_s8_expansion(db):
                 params=(picked, dates[cutoff])
             )
     except Exception as exc:
-        st.error(f"Kh?ng t?i ???c gi? ?? v? bi?u ??: {exc}")
+        st.error(f"Không tải được giá để vẽ biểu đồ: {exc}")
         return
 
     if len(bars) != cutoff + 1:
-        st.error("Timeline OHLC kh?ng kh?p ch? s? s? ki?n.")
+        st.error("Timeline OHLC không khớp chỉ số sự kiện.")
         return
 
     start = max(0, int(event["start_idx"])-35)
@@ -458,7 +458,7 @@ def render_s8_expansion(db):
         high=shown.high,
         low=shown.low,
         close=shown.close,
-        name="Gi? OHLC"
+        name="Giá OHLC"
     ))
 
     anchors = sorted(
@@ -477,7 +477,7 @@ def render_s8_expansion(db):
             ],
             y=[float(a["price"]) for a in anchors],
             mode="lines+markers",
-            name="??nh/??y m?u h?nh",
+            name="Đỉnh/đáy mẫu hình",
             line={"color": "#2563eb", "width": 2.2},
             marker={"size": 6}
         ))
@@ -501,8 +501,8 @@ def render_s8_expansion(db):
         return value if math.isfinite(value) else None
 
     for field, label, color in (
-        ("upper_points", "Bi?n tr?n", "#e07a19"),
-        ("lower_points", "Bi?n d??i", "#198f87")
+        ("upper_points", "Biên trên", "#e07a19"),
+        ("lower_points", "Biên dưới", "#198f87")
     ):
         pts = event.get(field, [])
 
@@ -546,7 +546,7 @@ def render_s8_expansion(db):
             x=[bars.trading_date.iloc[cross_idx]],
             y=[float(bars.close.iloc[cross_idx])],
             mode="markers",
-            name="Price-led crossing nghi?n c?u",
+            name="Price-led crossing nghiên cứu",
             marker={
                 "size": 12,
                 "color": "#9333ea",
@@ -558,7 +558,7 @@ def render_s8_expansion(db):
         title=(
             f"{picked} | "
             f"{names.get(event['code'], event['code'])} "
-            f"| D? li?u ??n {dates[cutoff]}"
+            f"| Dữ liệu đến {dates[cutoff]}"
         ),
         height=560,
         template="plotly_white",
@@ -572,9 +572,9 @@ def render_s8_expansion(db):
     )
 
     st.caption(
-        f"Ng?y nh?n di?n: {event['available_date']}. "
-        f"Bi?u ?? ch? d?ng n?n ??n {dates[cutoff]}. "
-        "C?c ???ng bi?n ???c ngo?i suy t? pivot c?a m?u; "
-        "ch?a x?c minh ??y ?? corporate actions, breakout "
-        "hay hi?u qu? giao d?ch."
+        f"Ngày nhận diện: {event['available_date']}. "
+        f"Biểu đồ chỉ dùng nến đến {dates[cutoff]}. "
+        "Các đường biên được ngoại suy từ pivot của mẫu; "
+        "chưa xác minh đầy đủ corporate actions, breakout "
+        "hay hiệu quả giao dịch."
     )
