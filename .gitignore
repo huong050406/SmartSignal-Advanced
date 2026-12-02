@@ -81,3 +81,20 @@ Thumbs.db
 *.bak*
 
 *before_bom_fix*
+
+# SmartSignal local backups and snapshots
+backups/
+*.before_*.py
+*_before_*.py
+*.before_*.bak
+*.backup_*
+*.bak_*
+*.old
+
+# Python cache
+**/__pycache__/
+
+# Local database snapshots
+*.db
+*.sqlite
+*.sqlite3
